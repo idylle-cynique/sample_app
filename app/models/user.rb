@@ -47,16 +47,16 @@ class User < ApplicationRecord
     SecureRandom.urlsafe_base64
   end
 
-  # 永続セッションのためにユーザーをデータベースに記憶する
+  # 永続セッション用のトークンを発行し、保存したダイジェストを返す。
   def remember
     self.remember_token = User.new_token
-    update_attribute(:remember_digest, User.digest(remember_token))
+    update_attribute!(:remember_digest, User.digest(remember_token))
     remember_digest
   end
 
-  # セッショントークン(記憶トークンのダイジェスト)を取得する
-  def session_token
-    remember_digest || remember
+  # 現在のパスワードダイジェストから通常セッション用の照合値を返す。
+  def password_session_token
+    Digest::SHA256.hexdigest(password_digest.to_s)
   end
 
   # 渡されたトークンがダイジェストと一致したらtrueを返す
@@ -67,8 +67,9 @@ class User < ApplicationRecord
     BCrypt::Password.new(digest).is_password?(token)
   end
 
+  # 永続セッションの記憶ダイジェストを消去し、保存結果を返す。
   def forget
-    update_attribute(:remember_digest, nil)
+    update_attribute!(:remember_digest, nil)
   end
 
   def activate
