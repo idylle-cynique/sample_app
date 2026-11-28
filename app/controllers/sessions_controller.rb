@@ -1,4 +1,5 @@
 class SessionsController < ApplicationController
+  # ログインフォームを表示する。
   def new; end
 
   # フォームの認証情報を確認し、有効化済みならログイン、失敗時はエラーを返す。
@@ -14,7 +15,7 @@ class SessionsController < ApplicationController
     end
   end
 
-  # 現在のログインを終了し、トップページへリダイレクトする。
+  # ログイン中ならセッションを解除し、ルートへ 303 でリダイレクトする。
   def destroy
     log_out
     redirect_to root_url, status: :see_other
@@ -37,6 +38,7 @@ class SessionsController < ApplicationController
     reset_session
     remember_me? ? write_remember_cookies(user) : delete_remember_cookies
     log_in user
+    flash[:success] = 'Logged in.'
     redirect_to forwarding_url || user
   end
 
@@ -44,7 +46,9 @@ class SessionsController < ApplicationController
     params[:session][:remember_me] == '1'
   end
 
+  # 送信されたメールアドレスを保持してログインフォームを 422 で再表示する。
   def render_invalid_credentials
+    @email = params[:session][:email]
     flash.now[:danger] = 'Invalid email/password combination'
     render 'new', status: :unprocessable_entity
   end

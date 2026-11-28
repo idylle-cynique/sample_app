@@ -16,6 +16,21 @@ class UserTokenTest < ActiveSupport::TestCase
     assert_nil user.reload.remember_digest
   end
 
+  test '記憶ダイジェストを更新しても通常セッションの照合値は変わらない' do
+    user = users(:michael)
+    session_token = user.password_session_token
+    user.remember
+
+    assert_equal session_token, user.reload.password_session_token
+    assert_not_equal user.remember_digest, session_token
+  end
+
+  test '通常セッションの照合値を読んでも記憶ダイジェストを作らない' do
+    user = users(:michael)
+    assert_not_nil user.password_session_token
+    assert_nil user.reload.remember_digest
+  end
+
   test 'activate は activated を true にし activated_at を現在時刻にする' do
     inactive = users(:inactive)
     freeze_time do
