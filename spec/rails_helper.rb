@@ -24,11 +24,11 @@ RSpec.configure do |config|
   config.before(:each, type: :system) do |example|
     width, height = example.metadata.fetch(:playwright_viewport, [1400, 1400])
     driven_by :playwright,
-      options: {
-        browser_type: :chromium,
-        headless: true,
-        playwright_cli_executable_path: Rails.root.join("node_modules/.bin/playwright").to_s,
-        viewport: { width: width, height: height }
-      }
+              options: {
+                browser_type: :chromium,
+                headless: true,
+                playwright_cli_executable_path: Rails.root.join("node_modules/.bin/playwright").to_s,
+                viewport: { width: width, height: height }
+              }
   end
 end
