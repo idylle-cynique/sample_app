@@ -16,16 +16,18 @@ class UserTokenTest < ActiveSupport::TestCase
     assert_nil user.reload.remember_digest
   end
 
-  test 'session_token の読み取りで記憶ダイジェストを共有しない' do
+  test '記憶ダイジェストを更新しても通常セッションの照合値は変わらない' do
     user = users(:michael)
+    session_token = user.password_session_token
     user.remember
-    assert_nil user.session_token
-    assert user.reload.authenticated?(:remember, user.remember_token)
+
+    assert_equal session_token, user.reload.password_session_token
+    assert_not_equal user.remember_digest, session_token
   end
 
-  test 'session_token の読み取りで記憶ダイジェストを作らない' do
+  test '通常セッションの照合値を読んでも記憶ダイジェストを作らない' do
     user = users(:michael)
-    assert_nil user.session_token
+    assert_not_nil user.password_session_token
     assert_nil user.reload.remember_digest
   end
 

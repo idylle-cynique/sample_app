@@ -5,10 +5,6 @@ require "rails_helper"
 RSpec.describe "ブラウザーでのプロフィール編集" do
   let(:user) { create(:user, activated: true) }
 
-  before do
-    driven_by :selenium, using: :headless_chrome
-  end
-
   it "認証後に要求した編集画面へ戻り、名前を変更できる" do
     visit edit_user_path(user)
     expect(page).to have_current_path(login_path)

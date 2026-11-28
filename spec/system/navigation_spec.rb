@@ -2,11 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe "モバイルナビゲーション", type: :system do
-  before do
-    driven_by :selenium, using: :headless_chrome, screen_size: [375, 812], options: { name: :mobile_chrome }
-  end
-
+RSpec.describe "モバイルナビゲーション", type: :system, playwright_viewport: [375, 812] do
   describe "ハンバーガーメニュー" do
     context "メニューが閉じている場合" do
       it "ボタンを2回押したとき、メニューが開いて再び閉じる" do

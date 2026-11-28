@@ -51,10 +51,12 @@ RSpec.describe "ユーザーセッション" do
       post login_path, params: { session: { email: inactive.email, password: inactive.password, remember_me: "1" } }
 
       expect(response).to redirect_to(root_path)
+      expect(request.session[:user_id]).to be_nil
+      expect(request.session[:password_session_token]).to be_nil
       follow_redirect!
       expect(response.parsed_body.at_css(".alert-warning").text).to include("Account is not activated")
       expect(response.parsed_body.at_css("header a[href='#{login_path}']")).to be_present
-      expect(inactive.reload).to have_attributes(remember_digest: nil, session_token: nil)
+      expect(inactive.reload.remember_digest).to be_nil
 
       get users_path
       expect(response).to redirect_to(login_path)
@@ -70,11 +72,13 @@ RSpec.describe "ユーザーセッション" do
         expect(response.parsed_body.at_css("#session_email")["value"]).to eq(email)
         expect(response.parsed_body.at_css("#session_password")["value"]).to be_blank
         expect(response.parsed_body.at_css(".alert-danger").text).to include("Invalid email/password combination")
+        expect(request.session[:user_id]).to be_nil
+        expect(request.session[:password_session_token]).to be_nil
 
         get root_path
         expect(response.parsed_body.at_css(".alert-danger")).to be_nil
         expect(response.parsed_body.at_css("header a[href='#{login_path}']")).to be_present
-        expect(user.reload.session_token).to be_nil
+        expect(user.reload.remember_digest).to be_nil
       end
     end
   end
@@ -87,7 +91,8 @@ RSpec.describe "ユーザーセッション" do
       expect(cookies["user_id"]).to be_present
       expect(cookies["remember_token"]).to be_present
       expect(user.reload.authenticated?(:remember, cookies["remember_token"])).to be(true)
-      expect(user.session_token).not_to eq(user.remember_digest)
+      expect(request.session[:password_session_token]).to eq(user.password_session_token)
+      expect(request.session[:password_session_token]).not_to eq(user.remember_digest)
       cookie_headers = Array(response.headers.fetch("set-cookie")).flat_map(&:lines)
       expect(cookie_headers).to include(match(/\Auser_id=.*; expires=/i), match(/\Aremember_token=.*; expires=/i))
     end
@@ -99,7 +104,7 @@ RSpec.describe "ユーザーセッション" do
       expect(cookies["user_id"]).to be_blank
       expect(cookies["remember_token"]).to be_blank
       expect(user.reload.remember_digest).to be_nil
-      expect(user.session_token).to be_present
+      expect(request.session[:password_session_token]).to eq(user.password_session_token)
       get users_path
       expect(response).to have_http_status(:ok)
     end
@@ -107,7 +112,7 @@ RSpec.describe "ユーザーセッション" do
     it "オンでログインした後にオフでログインすると以前の記憶情報を解除する" do
       credentials = { email: user.email, password: user.password }
       post login_path, params: { session: credentials.merge(remember_me: "1") }
-      previous_session_token = user.reload.session_token
+      previous_session_token = request.session[:password_session_token]
       previous_remember_token = cookies["remember_token"]
       expect(previous_remember_token).to be_present
 
@@ -116,7 +121,7 @@ RSpec.describe "ユーザーセッション" do
       expect(cookies["user_id"]).to be_blank
       expect(cookies["remember_token"]).to be_blank
       expect(user.reload.remember_digest).to be_nil
-      expect(user.session_token).not_to eq(previous_session_token)
+      expect(request.session[:password_session_token]).to eq(previous_session_token)
       expect(user.authenticated?(:remember, previous_remember_token)).to be(false)
     end
   end
@@ -131,7 +136,9 @@ RSpec.describe "ユーザーセッション" do
       expect(response).to redirect_to(root_path)
       expect(cookies["user_id"]).to be_blank
       expect(cookies["remember_token"]).to be_blank
-      expect(user.reload).to have_attributes(remember_digest: nil, session_token: nil)
+      expect(request.session[:user_id]).to be_nil
+      expect(request.session[:password_session_token]).to be_nil
+      expect(user.reload.remember_digest).to be_nil
       get users_path
       expect(response).to redirect_to(login_path)
     end

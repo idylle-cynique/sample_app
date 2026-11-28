@@ -21,4 +21,16 @@ RSpec.configure do |config|
   config.use_transactional_fixtures = true
   config.infer_spec_type_from_file_location!
   config.filter_rails_from_backtrace!
+  config.before(:each, type: :system) do |example|
+    viewport = example.metadata[:playwright_viewport]
+    width, height = viewport || [1400, 1400]
+    driven_by :playwright,
+              options: {
+                name: viewport ? :playwright_mobile : :playwright,
+                browser_type: :chromium,
+                headless: true,
+                playwright_cli_executable_path: Rails.root.join("node_modules/.bin/playwright").to_s,
+                viewport: { width: width, height: height }
+              }
+  end
 end

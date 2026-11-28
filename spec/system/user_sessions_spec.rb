@@ -5,10 +5,6 @@ require "rails_helper"
 RSpec.describe "ブラウザーでのログインとログアウト" do
   let(:user) { create(:user, activated: true) }
 
-  before do
-    driven_by :selenium, using: :headless_chrome
-  end
-
   it "誤ったパスワードで失敗した後に本人のプロフィールへログインできる" do
     submit_login(password: "wrong password")
 
@@ -26,16 +22,10 @@ RSpec.describe "ブラウザーでのログインとログアウト" do
     submit_login(remember_me: true)
     expect(page).to have_current_path(user_path(user))
 
-    cookie_manager = page.driver.browser.manage
-    remembered_cookies = %w[user_id remember_token].map { |name| cookie_manager.cookie_named(name) }
-    session_key = Rails.application.config.session_options.fetch(:key)
+    remembered_cookies = browser_context.cookies.select { |cookie| %w[user_id remember_token].include?(cookie["name"]) }
+    expect(remembered_cookies.map { |cookie| cookie["name"] }).to contain_exactly("user_id", "remember_token")
     Capybara.using_session(:secondary_browser) do
-      visit root_path
-      page.driver.browser.manage.delete_cookie(session_key)
-      remembered_cookies.each do |cookie|
-        page.driver.browser.manage.add_cookie(cookie.slice(:name, :value, :expires))
-      end
-
+      browser_context.add_cookies(remembered_cookies)
       visit edit_user_path(user)
       expect(page).to have_current_path(edit_user_path(user))
       expect(page).to have_button("Save my changes")
@@ -46,9 +36,9 @@ RSpec.describe "ブラウザーでのログインとログアウト" do
     end
 
     visit edit_user_path(user)
-    expect(page).to have_current_path(login_path)
+    expect(page).to have_current_path(edit_user_path(user))
 
-    cookie_manager.delete_cookie(session_key)
+    browser_context.clear_cookies(name: Rails.application.config.session_options.fetch(:key))
     visit edit_user_path(user)
     expect(page).to have_current_path(login_path)
   end
@@ -57,7 +47,7 @@ RSpec.describe "ブラウザーでのログインとログアウト" do
     submit_login
     expect(page).to have_current_path(user_path(user))
 
-    expect(page.driver.browser.manage.all_cookies.map { |cookie| cookie[:name] }).not_to include(
+    expect(browser_context.cookies.map { |cookie| cookie["name"] }).not_to include(
       "user_id", "remember_token"
     )
     Capybara.using_session(:secondary_browser) do
@@ -65,13 +55,18 @@ RSpec.describe "ブラウザーでのログインとログアウト" do
       expect(page).to have_current_path(login_path)
     end
 
-    page.driver.browser.manage.delete_cookie(Rails.application.config.session_options.fetch(:key))
+    browser_context.clear_cookies(name: Rails.application.config.session_options.fetch(:key))
     visit edit_user_path(user)
 
     expect(page).to have_current_path(login_path)
   end
 
   private
+
+  # 現在の Capybara セッションに対応する Playwright のブラウザーコンテキストを返す。
+  def browser_context
+    page.driver.with_playwright_page(&:context)
+  end
 
   # ブラウザーで認証情報と記憶設定を入力してログインフォームを送信する。
   def submit_login(password: user.password, remember_me: false)

@@ -19,6 +19,29 @@ jobs:
           ruby-version: "3.4.13"
           bundler-cache: true
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install Playwright CLI
+        run: npm ci
+
+      - name: Verify Playwright version
+        run: |
+          expected="$(bundle exec ruby -e 'require "playwright"; print Playwright::COMPATIBLE_PLAYWRIGHT_VERSION.strip')"
+          actual="$(./node_modules/.bin/playwright --version | awk '{print $2}')"
+          test "$expected" = "$actual"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+
       - name: Prepare database
         run: bin/rails db:test:prepare
 

@@ -16,33 +16,43 @@ RSpec.describe "ユーザー一覧と削除" do
 
     it "有効化済みユーザーを重複や欠落なくページに分ける" do
       inactive = create(:user, activated: false)
-      users = [user] + create_list(:user, User.per_page, activated: true)
       sign_in(user)
+      create_list(:user, User.per_page, activated: true)
+      paths = User.order(:id).filter_map { |member| user_path(member) if member.activated? }
+      expected_pages = paths.each_slice(User.per_page).to_a
 
       get users_path
 
-      expect(response).to have_http_status(:ok)
-      first_page = response.parsed_body.css(".users > li > a").map { |link| link["href"] }
-      next_page = response.parsed_body.at_css(".pagination a[rel=next]")["href"]
-      expect(first_page).to eq(users.first(User.per_page).map { |member| user_path(member) })
+      expected_pages.each_with_index do |expected_paths, index|
+        expect(response).to have_http_status(:ok)
+        page_paths = response.parsed_body.css(".users > li > a").map { |link| link["href"] }
+        expect(page_paths).to eq(expected_paths)
+        expect(page_paths).not_to include(user_path(inactive))
 
-      get next_page
-
-      expect(response).to have_http_status(:ok)
-      second_page = response.parsed_body.css(".users > li > a").map { |link| link["href"] }
-      expect(second_page).to eq([user_path(users.last)])
-      expect(first_page + second_page).not_to include(user_path(inactive))
+        next_link = response.parsed_body.at_css(".pagination a[rel=next]")
+        if index == expected_pages.size - 1
+          expect(next_link).to be_nil
+        else
+          expect(next_link).to be_present
+          get next_link["href"]
+        end
+      end
     end
 
     it "管理者には他ユーザーの削除リンクだけを表示する" do
       sign_in(admin)
       member = create(:user, activated: true)
+      pages = User.where(activated: true).order(:id).pluck(:id).each_slice(User.per_page).to_a
 
-      get users_path
+      pages.each_with_index do |ids, index|
+        next unless ids.include?(admin.id) || ids.include?(member.id)
 
-      expect(response).to have_http_status(:ok)
-      delete_links = response.parsed_body.css(".users [data-turbo-method='delete']").map { |link| link["href"] }
-      expect(delete_links).to eq([user_path(member)])
+        get users_path(page: index + 1)
+
+        expect(response).to have_http_status(:ok)
+        delete_links = response.parsed_body.css(".users [data-turbo-method='delete']").map { |link| link["href"] }
+        expect(delete_links).to eq((ids - [admin.id]).map { |id| user_path(id) })
+      end
     end
 
     it "一般ユーザーには削除リンクを表示しない" do
