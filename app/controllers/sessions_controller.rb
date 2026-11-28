@@ -1,32 +1,47 @@
 class SessionsController < ApplicationController
   def new; end
 
-  # 認証情報を確認し、有効化済みのユーザーをログインさせる
+  # フォームの認証情報を確認し、有効化済みならログイン、失敗時はエラーを返す。
   def create
     user = User.find_by(email: params[:session][:email].downcase)
-    if !user&.authenticate(params[:session][:password])
-      render_invalid_credentials
-    elsif user.activated?
+    case user&.with_lock { prepare_user_session(user) }
+    when :authenticated
       start_user_session(user)
-    else
+    when :unactivated
       redirect_unactivated_user
+    else
+      render_invalid_credentials
     end
   end
 
+  # 現在のログインを終了し、トップページへリダイレクトする。
   def destroy
-    log_out if logged_in?
+    log_out
     redirect_to root_url, status: :see_other
   end
 
   private
 
-  # セッションを更新し、ログイン状態の保持設定を反映して、保存済みの URL またはプロフィールに移動する
+  # 行ロックの取得後に認証し、成功時は Remember me の設定を保存する。
+  def prepare_user_session(user)
+    return unless user.authenticate(params[:session][:password])
+    return :unactivated unless user.activated?
+
+    remember_me? ? user.remember : user.forget
+    :authenticated
+  end
+
+  # 保存済みの認証情報で Cookie とセッションを切り替え、遷移先にリダイレクトする。
   def start_user_session(user)
     forwarding_url = session[:forwarding_url]
     reset_session
-    params[:session][:remember_me] == '1' ? remember(user) : forget(user)
+    remember_me? ? write_remember_cookies(user) : delete_remember_cookies
     log_in user
     redirect_to forwarding_url || user
+  end
+
+  def remember_me?
+    params[:session][:remember_me] == '1'
   end
 
   def render_invalid_credentials
