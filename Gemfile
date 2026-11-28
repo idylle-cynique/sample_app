@@ -33,7 +33,7 @@ end
 
 group :test do
   gem "capybara"
-  gem "selenium-webdriver"
+  gem "capybara-playwright-driver"
   gem "rails-controller-testing"
   gem "minitest"
   gem "minitest-reporters"
