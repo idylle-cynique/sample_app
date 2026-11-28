@@ -14,6 +14,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install Playwright CLI
+        run: npm ci
+
+      - name: Verify Playwright version
+        run: bundle exec ruby -e 'require "playwright"; abort "Playwright CLI version mismatch" unless `./node_modules/.bin/playwright --version`.strip == "Version #{Playwright::COMPATIBLE_PLAYWRIGHT_VERSION.strip}"'
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.4.13"
