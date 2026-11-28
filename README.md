@@ -28,11 +28,27 @@ $ bundle _2.3.14_ install
 $ rails db:migrate
 ```
 
-最後に、テストを実行してうまく動いているかどうか確認してください。
+ブラウザを使うシステムテストには Playwright を使用します。依存関係と Chromium をインストールしてください。
+
+```
+$ npm ci
+$ ./node_modules/.bin/playwright install chromium
+```
+
+テストを実行して動作を確認してください。
 
 ```
 $ rails test
+$ bundle exec rspec
 ```
+
+RSpec のシステムテストだけを実行する場合は、次のコマンドを使います。
+
+```
+$ bundle exec rspec spec/system
+```
+
+Playwright の Ruby gem を更新したときは、`Playwright::COMPATIBLE_PLAYWRIGHT_VERSION` に対応する版で npm 依存関係を更新し、`package-lock.json` もコミットしてください。
 
 テストが無事にパスしたら、Railsサーバーを立ち上げる準備が整っているはずです。
 
