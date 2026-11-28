@@ -14,6 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4.13"
+          bundler-cache: true
+
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -23,7 +28,10 @@ jobs:
         run: npm ci
 
       - name: Verify Playwright version
-        run: bundle exec ruby -e 'require "playwright"; abort "Playwright CLI version mismatch" unless `./node_modules/.bin/playwright --version`.strip == "Version #{Playwright::COMPATIBLE_PLAYWRIGHT_VERSION.strip}"'
+        run: |
+          expected="$(bundle exec ruby -e 'require "playwright"; print Playwright::COMPATIBLE_PLAYWRIGHT_VERSION.strip')"
+          actual="$(./node_modules/.bin/playwright --version | awk '{print $2}')"
+          test "$expected" = "$actual"
 
       - name: Cache Playwright browsers
         uses: actions/cache@v4
@@ -33,11 +41,6 @@ jobs:
 
       - name: Install Playwright Chromium
         run: ./node_modules/.bin/playwright install --with-deps chromium
-
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.4.13"
-          bundler-cache: true
 
       - name: Prepare database
         run: bin/rails db:test:prepare
