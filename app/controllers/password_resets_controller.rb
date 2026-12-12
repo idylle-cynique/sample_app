@@ -1,7 +1,7 @@
 class PasswordResetsController < ApplicationController
   before_action :set_user,         only: [:edit, :update]
-  before_action :valid_user,       only: [:edit, :update]
-  before_action :check_expiration, only: [:edit, :update]
+  before_action :valid_user,       only: :edit
+  before_action :check_expiration, only: :edit
 
   def new; end
 
@@ -20,26 +20,38 @@ class PasswordResetsController < ApplicationController
 
   def edit; end
 
-  # 新しいパスワードを保存し、失敗したらエラーとフォームを再表示する
+  # 再設定リクエストを検証し、成功時はログイン、入力エラー時はフォームを再表示する。
   def update
-    if params[:user][:password].empty?
-      @user.errors.add(:password, "can't be empty")
-      render 'edit', status: :unprocessable_entity
-    elsif @user.update(user_params)
-      complete_password_reset
-    else
-      render 'edit', status: :unprocessable_entity
+    return redirect_to(root_url) unless @user
+
+    saved = @user.with_lock do
+      valid_user
+      check_expiration unless performed?
+      save_reset_password unless performed?
     end
+    return if performed?
+    return complete_password_reset if saved
+
+    render 'edit', status: :unprocessable_entity
   end
 
   private
 
-  # 新しいセッションでログインし、再設定トークンを無効化してプロフィールに移動する
+  # パスワードと失効情報を同じトランザクションで保存し、入力エラー時は false を返す。
+  def save_reset_password
+    if params[:user][:password].empty?
+      @user.errors.add(:password, "can't be empty")
+      return false
+    end
+
+    @user.update(user_params.merge(reset_digest: nil, remember_digest: nil))
+  end
+
+  # 再設定後に永続 Cookie を削除し、新しい通常セッションでプロフィールへ移動する。
   def complete_password_reset
-    @user.remember
+    delete_remember_cookies
     reset_session
     log_in @user
-    @user.update_attribute(:reset_digest, nil)
     flash[:success] = 'Password has been reset'
     redirect_to @user
   end

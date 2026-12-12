@@ -3,7 +3,8 @@ require 'test_helper'
 class SessionsHelperTest < ActionView::TestCase
   def setup
     @user = users(:michael)
-    remember(@user)
+    @user.remember
+    write_remember_cookies(@user)
   end
 
   test 'current_user returns right user when session is nil' do
