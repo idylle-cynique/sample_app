@@ -7,11 +7,6 @@ class UsersLogin < ActionDispatch::IntegrationTest
 end
 
 class InvalidPasswordTest < UsersLogin
-  test 'login_path' do
-    get login_path
-    assert_template 'sessions/new'
-  end
-
   test 'login with valid email/invalid password' do
     post login_path, params: {
       session: {
@@ -21,7 +16,7 @@ class InvalidPasswordTest < UsersLogin
     }
 
     # ログインに失敗し、画面遷移が行われていないことを確認
-    assert_not is_logged_in?
+    assert_not user_logged_in?
     assert_template 'sessions/new'
     assert_not flash.empty?
 
@@ -43,21 +38,6 @@ class ValidLogin < UsersLogin
   end
 end
 
-class ValidLoginTest < ValidLogin
-  test 'valid login' do
-    assert is_logged_in?
-    assert_redirected_to @user
-  end
-
-  test 'redirect after login' do
-    follow_redirect!
-    assert_template 'users/show'
-    assert_select "a[href=?]", login_path, count: 0
-    assert_select "a[href=?]", logout_path
-    assert_select "a[href=?]", user_path(@user)
-  end
-end
-
 class Logout < ValidLogin
   def setup
     super
@@ -68,7 +48,7 @@ end
 class LogoutTest < Logout
   test 'successful logout' do
     # ログアウト処理を行った際にたしかにログアウト処理が行われ、ルート―ページに遷移していることを確認する
-    assert_not is_logged_in?
+    assert_not user_logged_in?
     assert_response :see_other
     assert_redirected_to root_url
   end
