@@ -15,17 +15,17 @@
 
 このアプリケーションを動かす場合は、まずはリポジトリを手元にクローンしてください。
 その後、次のコマンドで必要になる RubyGems をインストールします。
+Ruby のバージョンは `mise.toml` で指定されています（`mise install` で導入できます）。
 
 ```
-$ gem install bundler -v 2.3.14
-$ bundle _2.3.14_ config set --local without 'production'
-$ bundle _2.3.14_ install
+$ gem install bundler
+$ bundle install
 ```
 
 その後、データベースへのマイグレーションを実行します。
 
 ```
-$ rails db:migrate
+$ bin/rails db:migrate
 ```
 
 ブラウザを使うシステムテストには Playwright を使用します。依存関係と Chromium をインストールしてください。
@@ -38,7 +38,7 @@ $ ./node_modules/.bin/playwright install chromium
 テストを実行して動作を確認してください。
 
 ```
-$ rails test
+$ bin/rails test
 $ bundle exec rspec
 ```
 
@@ -53,12 +53,9 @@ Playwright の Ruby gem を更新したときは、`Playwright::COMPATIBLE_PLAYW
 テストが無事にパスしたら、Railsサーバーを立ち上げる準備が整っているはずです。
 
 ```
-$ rails server
+$ bin/rails server
 ```
 
 詳しくは、[*Ruby on Rails チュートリアル*](https://railstutorial.jp/)
 を参考にしてください。
 
-
-とくに意味のないテキスト
-meaningless text
