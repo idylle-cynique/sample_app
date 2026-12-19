@@ -15,6 +15,9 @@ updates:
       - "dependencies"
     groups:
       rails:
+        update-types:
+          - "minor"
+          - "patch"
         patterns:
           - "rails"
           - "railties"
