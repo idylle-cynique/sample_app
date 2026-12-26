@@ -38,3 +38,6 @@
 
 # Others
 utils/
+
+# macOS
+.DS_Store
